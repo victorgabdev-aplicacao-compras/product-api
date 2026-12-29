@@ -20,15 +20,15 @@ No linter is configured.
 
 ## Architecture
 
-Layered Controller → Service → Repository, para o gerenciamento de produtos. Os endpoints de produtos ficam em `/products`.
+Layered Controller → Service → Repository, para o gerenciamento de produtos. Os endpoints ficam em `/products` e `/categories`.
 
 - `config/OpenApiConfig` — metadados do Swagger/OpenAPI (springdoc).
 - `dto/` — `ErrorResponse` e `PageResponse`.
 - `exception/GlobalExceptionHandler` — respostas de erro padronizadas.
 - `model/` — `Product` e `Category` (`Product` → `Category` em `@ManyToOne` lazy).
 - `repository/` — `ProductRepository` e `CategoryRepository` (`JpaRepository`).
-- `service/ProductService` — listagem paginada, busca por identificador, cadastro e exclusão.
-- `controller/ProductController` — endpoints de produtos; siga o padrão do `user-api`.
+- `service/ProductService` e `CategoryService` — listagem paginada, busca, cadastro e exclusão.
+- `controller/ProductController` e `CategoryController` — endpoints; siga o padrão do `user-api`.
 
 ## Notes
 
