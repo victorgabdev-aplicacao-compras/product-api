@@ -11,6 +11,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -25,6 +26,7 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 @Tag(name = "Produtos", description = "Cadastro, consulta, atualização e exclusão de produtos")
+@Slf4j
 @RestController
 @RequestMapping("/products")
 public class ProductController {
@@ -43,6 +45,7 @@ public class ProductController {
     public PageResponse<ProductDTO> getAll(
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "10") int size) {
+        log.info("GET /products - page={}, size={}", page, size);
         return service.getAll(page, size);
     }
 
@@ -57,6 +60,7 @@ public class ProductController {
             @PathVariable Long categoryId,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "10") int size) {
+        log.info("GET /products/category/{} - page={}, size={}", categoryId, page, size);
         return service.getProductByCategoryId(categoryId, page, size);
     }
 
@@ -66,6 +70,7 @@ public class ProductController {
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     @GetMapping("/{productIdentifier}")
     public ProductDTO findByProductIdentifier(@PathVariable String productIdentifier) {
+        log.info("GET /products/{} - busca por código identificador", sanitize(productIdentifier));
         return service.findByProductIdentifier(productIdentifier);
     }
 
@@ -80,6 +85,7 @@ public class ProductController {
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public ProductDTO save(@Valid @RequestBody ProductDTO dto) {
+        log.info("POST /products - cadastro de produto");
         return service.save(dto);
     }
 
@@ -93,6 +99,7 @@ public class ProductController {
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     @PutMapping("/{id}")
     public ProductDTO update(@PathVariable Long id, @Valid @RequestBody ProductDTO dto) {
+        log.info("PUT /products/{} - atualização de produto", id);
         return service.update(id, dto);
     }
 
@@ -106,6 +113,7 @@ public class ProductController {
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     @PatchMapping("/{id}")
     public ProductDTO patch(@PathVariable Long id, @Valid @RequestBody ProductPatchDTO dto) {
+        log.info("PATCH /products/{} - atualização parcial de produto", id);
         return service.patch(id, dto);
     }
 
@@ -118,6 +126,12 @@ public class ProductController {
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void delete(@PathVariable Long id) {
+        log.info("DELETE /products/{} - exclusão de produto", id);
         service.delete(id);
+    }
+
+    /** Remove quebras de linha de valores vindos do cliente (evita log forjado). */
+    private static String sanitize(String value) {
+        return value.replaceAll("[\\r\\n]", "_");
     }
 }

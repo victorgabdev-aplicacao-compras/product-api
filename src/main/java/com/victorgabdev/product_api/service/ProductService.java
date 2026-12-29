@@ -9,6 +9,7 @@ import com.victorgabdev.product_api.exception.ProductNotFoundException;
 import com.victorgabdev.product_api.model.Product;
 import com.victorgabdev.product_api.repository.CategoryRepository;
 import com.victorgabdev.product_api.repository.ProductRepository;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -16,6 +17,7 @@ import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+@Slf4j
 @Service
 public class ProductService {
 
@@ -45,9 +47,11 @@ public class ProductService {
 
     @Transactional(readOnly = true)
     public ProductDTO findByProductIdentifier(String productIdentifier) {
-        return productRepository.findByProductIdentifier(productIdentifier)
+        ProductDTO product = productRepository.findByProductIdentifier(productIdentifier)
                 .map(ProductDTO::convert)
                 .orElseThrow(() -> new ProductNotFoundException(productIdentifier));
+        log.debug("Produto encontrado pelo código identificador");
+        return product;
     }
 
     @Transactional
@@ -58,7 +62,9 @@ public class ProductService {
         requireCategory(dto.getCategoryId());
         Product product = Product.convert(dto);
         product.setId(null);
-        return ProductDTO.convert(productRepository.save(product));
+        Product saved = productRepository.save(product);
+        log.info("Produto cadastrado: id={}, categoryId={}", saved.getId(), dto.getCategoryId());
+        return ProductDTO.convert(saved);
     }
 
     @Transactional
@@ -70,7 +76,9 @@ public class ProductService {
         product.setPreco(dto.getPreco());
         product.setDescricao(dto.getDescricao());
         changeCategory(product, dto.getCategoryId());
-        return ProductDTO.convert(productRepository.save(product));
+        Product saved = productRepository.save(product);
+        log.info("Produto atualizado: id={}", id);
+        return ProductDTO.convert(saved);
     }
 
     /** Atualização parcial: altera apenas os campos informados (não nulos). */
@@ -93,7 +101,9 @@ public class ProductService {
         if (dto.getCategoryId() != null) {
             changeCategory(product, dto.getCategoryId());
         }
-        return ProductDTO.convert(productRepository.save(product));
+        Product saved = productRepository.save(product);
+        log.info("Produto atualizado parcialmente: id={}", id);
+        return ProductDTO.convert(saved);
     }
 
     @Transactional
@@ -102,6 +112,7 @@ public class ProductService {
             throw new ProductNotFoundException(id);
         }
         productRepository.deleteById(id);
+        log.info("Produto excluído: id={}", id);
     }
 
     private Product getOrThrow(Long id) {
@@ -135,6 +146,8 @@ public class ProductService {
     }
 
     private PageResponse<ProductDTO> toPageResponse(Page<Product> result, Pageable pageable) {
+        log.debug("Página de produtos: page={}, size={}, itens={}, total={}", pageable.getPageNumber(),
+                pageable.getPageSize(), result.getNumberOfElements(), result.getTotalElements());
         return new PageResponse<>(
                 result.getContent().stream().map(ProductDTO::convert).toList(),
                 pageable.getPageNumber(),

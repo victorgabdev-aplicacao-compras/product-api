@@ -11,6 +11,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -25,6 +26,7 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 @Tag(name = "Categorias", description = "Cadastro, consulta, atualização e exclusão de categorias")
+@Slf4j
 @RestController
 @RequestMapping("/categories")
 public class CategoryController {
@@ -43,6 +45,7 @@ public class CategoryController {
     public PageResponse<CategoryDTO> getAll(
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "10") int size) {
+        log.info("GET /categories - page={}, size={}", page, size);
         return service.getAll(page, size);
     }
 
@@ -54,6 +57,7 @@ public class CategoryController {
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     @GetMapping("/{id}")
     public CategoryDTO findById(@PathVariable Long id) {
+        log.info("GET /categories/{} - busca por id", id);
         return service.findById(id);
     }
 
@@ -64,6 +68,7 @@ public class CategoryController {
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public CategoryDTO save(@Valid @RequestBody CategoryDTO dto) {
+        log.info("POST /categories - cadastro de categoria");
         return service.save(dto);
     }
 
@@ -75,6 +80,7 @@ public class CategoryController {
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     @PutMapping("/{id}")
     public CategoryDTO update(@PathVariable Long id, @Valid @RequestBody CategoryDTO dto) {
+        log.info("PUT /categories/{} - atualização de categoria", id);
         return service.update(id, dto);
     }
 
@@ -86,6 +92,7 @@ public class CategoryController {
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     @PatchMapping("/{id}")
     public CategoryDTO patch(@PathVariable Long id, @Valid @RequestBody CategoryPatchDTO dto) {
+        log.info("PATCH /categories/{} - atualização parcial de categoria", id);
         return service.patch(id, dto);
     }
 
@@ -100,6 +107,7 @@ public class CategoryController {
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void delete(@PathVariable Long id) {
+        log.info("DELETE /categories/{} - exclusão de categoria", id);
         service.delete(id);
     }
 }

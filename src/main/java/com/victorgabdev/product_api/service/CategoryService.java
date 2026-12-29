@@ -8,12 +8,14 @@ import com.victorgabdev.product_api.exception.CategoryNotFoundException;
 import com.victorgabdev.product_api.model.Category;
 import com.victorgabdev.product_api.repository.CategoryRepository;
 import com.victorgabdev.product_api.repository.ProductRepository;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+@Slf4j
 @Service
 public class CategoryService {
 
@@ -33,6 +35,8 @@ public class CategoryService {
         int safePage = Math.max(page, 0);
         int safeSize = size < 1 ? DEFAULT_PAGE_SIZE : Math.min(size, MAX_PAGE_SIZE);
         Page<Category> result = categoryRepository.findAll(PageRequest.of(safePage, safeSize, Sort.by("id")));
+        log.debug("Página de categorias: page={}, size={}, itens={}, total={}", safePage, safeSize,
+                result.getNumberOfElements(), result.getTotalElements());
         return new PageResponse<>(
                 result.getContent().stream().map(CategoryDTO::convert).toList(),
                 safePage,
@@ -43,21 +47,27 @@ public class CategoryService {
 
     @Transactional(readOnly = true)
     public CategoryDTO findById(Long id) {
-        return CategoryDTO.convert(getOrThrow(id));
+        Category category = getOrThrow(id);
+        log.debug("Categoria encontrada: id={}", id);
+        return CategoryDTO.convert(category);
     }
 
     @Transactional
     public CategoryDTO save(CategoryDTO dto) {
         Category category = Category.convert(dto);
         category.setId(null);
-        return CategoryDTO.convert(categoryRepository.save(category));
+        Category saved = categoryRepository.save(category);
+        log.info("Categoria cadastrada: id={}", saved.getId());
+        return CategoryDTO.convert(saved);
     }
 
     @Transactional
     public CategoryDTO update(Long id, CategoryDTO dto) {
         Category category = getOrThrow(id);
         category.setNome(dto.getNome());
-        return CategoryDTO.convert(categoryRepository.save(category));
+        Category saved = categoryRepository.save(category);
+        log.info("Categoria atualizada: id={}", id);
+        return CategoryDTO.convert(saved);
     }
 
     /** Atualização parcial: altera apenas os campos informados (não nulos). */
@@ -67,7 +77,9 @@ public class CategoryService {
         if (dto.getNome() != null) {
             category.setNome(dto.getNome());
         }
-        return CategoryDTO.convert(categoryRepository.save(category));
+        Category saved = categoryRepository.save(category);
+        log.info("Categoria atualizada parcialmente: id={}", id);
+        return CategoryDTO.convert(saved);
     }
 
     @Transactional
@@ -79,6 +91,7 @@ public class CategoryService {
             throw new CategoryInUseException(id);
         }
         categoryRepository.deleteById(id);
+        log.info("Categoria excluída: id={}", id);
     }
 
     private Category getOrThrow(Long id) {
