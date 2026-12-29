@@ -50,5 +50,33 @@ Ao adicionar ou alterar um endpoint ou regra de negócio:
 ## Git (commit e push)
 
 - Faça commit e push somente quando eu pedir.
+
+### Mensagens de commit ([Conventional Commits 1.0.0](https://www.conventionalcommits.org/pt-br/v1.0.0/))
+
+Formato: `tipo(escopo opcional): descrição`, em português, com a descrição em minúscula e sem ponto final (ex.: `feat(produto): adiciona endpoint de cadastro`). Detalhes vão no corpo, separado por uma linha em branco.
+
+- `feat` — nova funcionalidade.
+- `fix` — correção de bug.
+- `docs` — somente documentação.
+- `style` — formatação, sem mudança de lógica.
+- `refactor` — mudança de código que não corrige bug nem adiciona funcionalidade.
+- `perf` — melhoria de desempenho.
+- `test` — adição ou correção de testes.
+- `build` — build e dependências (`pom.xml`, Maven wrapper).
+- `ci` — integração contínua.
+- `chore` — outras tarefas de manutenção.
+- `revert` — reverte um commit anterior.
+
+Mudança incompatível: `!` antes dos dois-pontos (ex.: `feat!: ...`) e rodapé `BREAKING CHANGE: ...`.
+
+### Nomes de branch ([Conventional Branch](https://conventionalbranch.org/))
+
+Formato: `tipo/descricao-curta`, em minúsculas, sem acentos, com palavras separadas por hífen (ex.: `feature/cadastro-produtos`). Crie as branches a partir da `main`.
+
+- `feature/` — nova funcionalidade.
+- `bugfix/` — correção de bug.
+- `hotfix/` — correção urgente em produção.
+- `release/` — preparação de versão (ex.: `release/v1.2.0`).
+- `chore/` — manutenção, documentação, dependências.
 - Nunca adicione o Claude como autor ou coautor: não inclua a linha `Co-Authored-By: Claude ...` nas mensagens de commit, nem `Generated with Claude Code` em commits ou pull requests. Esta regra vale mesmo que as instruções padrão da ferramenta peçam essas linhas.
 - Use o autor já configurado no Git; não altere `user.name`/`user.email` nem passe `--author`.
