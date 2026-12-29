@@ -1,0 +1,67 @@
+package com.victorgabdev.product_api.service;
+
+import com.victorgabdev.product_api.dto.CategoryDTO;
+import com.victorgabdev.product_api.dto.PageResponse;
+import com.victorgabdev.product_api.exception.CategoryInUseException;
+import com.victorgabdev.product_api.exception.CategoryNotFoundException;
+import com.victorgabdev.product_api.model.Category;
+import com.victorgabdev.product_api.repository.CategoryRepository;
+import com.victorgabdev.product_api.repository.ProductRepository;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+@Service
+public class CategoryService {
+
+    public static final int DEFAULT_PAGE_SIZE = 10;
+    private static final int MAX_PAGE_SIZE = 100;
+
+    private final CategoryRepository categoryRepository;
+    private final ProductRepository productRepository;
+
+    public CategoryService(CategoryRepository categoryRepository, ProductRepository productRepository) {
+        this.categoryRepository = categoryRepository;
+        this.productRepository = productRepository;
+    }
+
+    @Transactional(readOnly = true)
+    public PageResponse<CategoryDTO> getAll(int page, int size) {
+        int safePage = Math.max(page, 0);
+        int safeSize = size < 1 ? DEFAULT_PAGE_SIZE : Math.min(size, MAX_PAGE_SIZE);
+        Page<Category> result = categoryRepository.findAll(PageRequest.of(safePage, safeSize, Sort.by("id")));
+        return new PageResponse<>(
+                result.getContent().stream().map(CategoryDTO::convert).toList(),
+                safePage,
+                safeSize,
+                result.getTotalElements(),
+                result.getTotalPages());
+    }
+
+    @Transactional(readOnly = true)
+    public CategoryDTO findById(Long id) {
+        return categoryRepository.findById(id)
+                .map(CategoryDTO::convert)
+                .orElseThrow(() -> new CategoryNotFoundException(id));
+    }
+
+    @Transactional
+    public CategoryDTO save(CategoryDTO dto) {
+        Category category = Category.convert(dto);
+        category.setId(null);
+        return CategoryDTO.convert(categoryRepository.save(category));
+    }
+
+    @Transactional
+    public void delete(Long id) {
+        if (!categoryRepository.existsById(id)) {
+            throw new CategoryNotFoundException(id);
+        }
+        if (productRepository.existsByCategoryId(id)) {
+            throw new CategoryInUseException(id);
+        }
+        categoryRepository.deleteById(id);
+    }
+}
