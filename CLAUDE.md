@@ -27,7 +27,7 @@ Layered Controller → Service → Repository, para o gerenciamento de produtos.
 - `exception/GlobalExceptionHandler` — respostas de erro padronizadas.
 - `model/` — `Product` e `Category` (`Product` → `Category` em `@ManyToOne` lazy).
 - `repository/` — `ProductRepository` e `CategoryRepository` (`JpaRepository`).
-- `service/ProductService` e `CategoryService` — listagem paginada, busca, cadastro e exclusão.
+- `service/ProductService` e `CategoryService` — listagem paginada, busca, cadastro, atualização (PUT e PATCH) e exclusão.
 - `controller/ProductController` e `CategoryController` — endpoints; siga o padrão do `user-api`.
 
 ## Notes

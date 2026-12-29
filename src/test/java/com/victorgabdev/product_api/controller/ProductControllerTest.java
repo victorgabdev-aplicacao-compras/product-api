@@ -18,13 +18,16 @@ import java.util.List;
 
 import static org.hamcrest.Matchers.containsString;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -168,5 +171,67 @@ class ProductControllerTest {
     void deleteWithInvalidIdReturns400() throws Exception {
         mockMvc.perform(delete("/products/abc"))
                 .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void putReturns200() throws Exception {
+        when(service.update(eq(10L), any())).thenReturn(product());
+
+        mockMvc.perform(put("/products/10").contentType(MediaType.APPLICATION_JSON).content(VALID_BODY))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(10));
+    }
+
+    @Test
+    void putWithMissingFieldsReturns400() throws Exception {
+        mockMvc.perform(put("/products/10").contentType(MediaType.APPLICATION_JSON).content("{}"))
+                .andExpect(status().isBadRequest());
+        verifyNoInteractions(service);
+    }
+
+    @Test
+    void patchReturns200() throws Exception {
+        when(service.patch(eq(10L), any())).thenReturn(product());
+
+        mockMvc.perform(patch("/products/10").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"nome\":\"Novo\"}"))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    void patchWithBlankNameReturns400() throws Exception {
+        mockMvc.perform(patch("/products/10").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"nome\":\"  \"}"))
+                .andExpect(status().isBadRequest());
+        verifyNoInteractions(service);
+    }
+
+    @Test
+    void putAndPatchUnknownReturn404() throws Exception {
+        when(service.update(eq(99L), any())).thenThrow(new ProductNotFoundException(99L));
+        when(service.patch(eq(99L), any())).thenThrow(new ProductNotFoundException(99L));
+
+        mockMvc.perform(put("/products/99").contentType(MediaType.APPLICATION_JSON).content(VALID_BODY))
+                .andExpect(status().isNotFound());
+        mockMvc.perform(patch("/products/99").contentType(MediaType.APPLICATION_JSON).content("{}"))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void putAndPatchWithDuplicateIdentifierReturn409() throws Exception {
+        when(service.update(eq(10L), any())).thenThrow(new ProductAlreadyExistsException("TV-001"));
+        when(service.patch(eq(10L), any())).thenThrow(new ProductAlreadyExistsException("TV-001"));
+
+        mockMvc.perform(put("/products/10").contentType(MediaType.APPLICATION_JSON).content(VALID_BODY))
+                .andExpect(status().isConflict());
+        mockMvc.perform(patch("/products/10").contentType(MediaType.APPLICATION_JSON).content("{}"))
+                .andExpect(status().isConflict());
+    }
+
+    @Test
+    void patchWithNegativePriceReturns400() throws Exception {
+        mockMvc.perform(patch("/products/10").contentType(MediaType.APPLICATION_JSON).content("{\"preco\":-1}"))
+                .andExpect(status().isBadRequest());
+        verifyNoInteractions(service);
     }
 }

@@ -3,6 +3,7 @@ package com.victorgabdev.product_api.controller;
 import com.victorgabdev.product_api.dto.ErrorResponse;
 import com.victorgabdev.product_api.dto.PageResponse;
 import com.victorgabdev.product_api.dto.ProductDTO;
+import com.victorgabdev.product_api.dto.ProductPatchDTO;
 import com.victorgabdev.product_api.service.ProductService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
@@ -14,14 +15,16 @@ import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
-@Tag(name = "Produtos", description = "Cadastro, consulta e exclusão de produtos")
+@Tag(name = "Produtos", description = "Cadastro, consulta, atualização e exclusão de produtos")
 @RestController
 @RequestMapping("/products")
 public class ProductController {
@@ -78,6 +81,32 @@ public class ProductController {
     @ResponseStatus(HttpStatus.CREATED)
     public ProductDTO save(@Valid @RequestBody ProductDTO dto) {
         return service.save(dto);
+    }
+
+    @Operation(summary = "Atualiza um produto (todos os campos)")
+    @ApiResponse(responseCode = "200", description = "Produto atualizado")
+    @ApiResponse(responseCode = "400", description = "Id ou dados inválidos",
+            content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    @ApiResponse(responseCode = "404", description = "Produto ou categoria não encontrada",
+            content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    @ApiResponse(responseCode = "409", description = "Código identificador já usado por outro produto",
+            content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    @PutMapping("/{id}")
+    public ProductDTO update(@PathVariable Long id, @Valid @RequestBody ProductDTO dto) {
+        return service.update(id, dto);
+    }
+
+    @Operation(summary = "Atualiza parcialmente um produto")
+    @ApiResponse(responseCode = "200", description = "Produto atualizado")
+    @ApiResponse(responseCode = "400", description = "Id ou dados inválidos",
+            content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    @ApiResponse(responseCode = "404", description = "Produto ou categoria não encontrada",
+            content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    @ApiResponse(responseCode = "409", description = "Código identificador já usado por outro produto",
+            content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    @PatchMapping("/{id}")
+    public ProductDTO patch(@PathVariable Long id, @Valid @RequestBody ProductPatchDTO dto) {
+        return service.patch(id, dto);
     }
 
     @Operation(summary = "Exclui um produto pelo id")

@@ -2,6 +2,7 @@ package com.victorgabdev.product_api.service;
 
 import com.victorgabdev.product_api.dto.PageResponse;
 import com.victorgabdev.product_api.dto.ProductDTO;
+import com.victorgabdev.product_api.dto.ProductPatchDTO;
 import com.victorgabdev.product_api.exception.CategoryNotFoundException;
 import com.victorgabdev.product_api.exception.ProductAlreadyExistsException;
 import com.victorgabdev.product_api.exception.ProductNotFoundException;
@@ -61,11 +62,64 @@ public class ProductService {
     }
 
     @Transactional
+    public ProductDTO update(Long id, ProductDTO dto) {
+        Product product = getOrThrow(id);
+        requireUnusedIdentifier(dto.getProductIdentifier(), id);
+        product.setProductIdentifier(dto.getProductIdentifier());
+        product.setNome(dto.getNome());
+        product.setPreco(dto.getPreco());
+        product.setDescricao(dto.getDescricao());
+        changeCategory(product, dto.getCategoryId());
+        return ProductDTO.convert(productRepository.save(product));
+    }
+
+    /** Atualização parcial: altera apenas os campos informados (não nulos). */
+    @Transactional
+    public ProductDTO patch(Long id, ProductPatchDTO dto) {
+        Product product = getOrThrow(id);
+        if (dto.getProductIdentifier() != null) {
+            requireUnusedIdentifier(dto.getProductIdentifier(), id);
+            product.setProductIdentifier(dto.getProductIdentifier());
+        }
+        if (dto.getNome() != null) {
+            product.setNome(dto.getNome());
+        }
+        if (dto.getPreco() != null) {
+            product.setPreco(dto.getPreco());
+        }
+        if (dto.getDescricao() != null) {
+            product.setDescricao(dto.getDescricao());
+        }
+        if (dto.getCategoryId() != null) {
+            changeCategory(product, dto.getCategoryId());
+        }
+        return ProductDTO.convert(productRepository.save(product));
+    }
+
+    @Transactional
     public void delete(Long id) {
         if (!productRepository.existsById(id)) {
             throw new ProductNotFoundException(id);
         }
         productRepository.deleteById(id);
+    }
+
+    private Product getOrThrow(Long id) {
+        return productRepository.findById(id).orElseThrow(() -> new ProductNotFoundException(id));
+    }
+
+    /** O código identificador só pode pertencer ao próprio produto. */
+    private void requireUnusedIdentifier(String productIdentifier, Long id) {
+        productRepository.findByProductIdentifier(productIdentifier).ifPresent(other -> {
+            if (!other.getId().equals(id)) {
+                throw new ProductAlreadyExistsException(productIdentifier);
+            }
+        });
+    }
+
+    private void changeCategory(Product product, Long categoryId) {
+        requireCategory(categoryId);
+        product.setCategory(categoryRepository.getReferenceById(categoryId));
     }
 
     private void requireCategory(Long categoryId) {

@@ -2,6 +2,7 @@ package com.victorgabdev.product_api.service;
 
 import com.victorgabdev.product_api.dto.PageResponse;
 import com.victorgabdev.product_api.dto.ProductDTO;
+import com.victorgabdev.product_api.dto.ProductPatchDTO;
 import com.victorgabdev.product_api.exception.CategoryNotFoundException;
 import com.victorgabdev.product_api.exception.ProductAlreadyExistsException;
 import com.victorgabdev.product_api.exception.ProductNotFoundException;
@@ -155,5 +156,85 @@ class ProductServiceTest {
     void deleteUnknownProductThrows() {
         assertThrows(ProductNotFoundException.class, () -> service.delete(99L));
         verify(productRepository, never()).deleteById(any());
+    }
+
+    @Test
+    void updateReplacesAllFields() {
+        Category furniture = new Category();
+        furniture.setId(2L);
+        when(productRepository.findById(10L)).thenReturn(Optional.of(product()));
+        when(productRepository.save(any(Product.class))).thenAnswer(call -> call.getArgument(0));
+        when(categoryRepository.existsById(2L)).thenReturn(true);
+        when(categoryRepository.getReferenceById(2L)).thenReturn(furniture);
+        ProductDTO dto = ProductDTO.convert(product());
+        dto.setProductIdentifier("MV-001");
+        dto.setNome("Mesa");
+        dto.setPreco(new BigDecimal("300.00"));
+        dto.setDescricao("Mesa de madeira");
+        dto.setCategoryId(2L);
+
+        ProductDTO updated = service.update(10L, dto);
+
+        assertEquals(10L, updated.getId());
+        assertEquals("MV-001", updated.getProductIdentifier());
+        assertEquals("Mesa", updated.getNome());
+        assertEquals(new BigDecimal("300.00"), updated.getPreco());
+        assertEquals("Mesa de madeira", updated.getDescricao());
+        assertEquals(2L, updated.getCategoryId());
+    }
+
+    @Test
+    void patchChangesOnlyInformedFields() {
+        when(productRepository.findById(10L)).thenReturn(Optional.of(product()));
+        when(productRepository.save(any(Product.class))).thenAnswer(call -> call.getArgument(0));
+        ProductPatchDTO dto = new ProductPatchDTO();
+        dto.setPreco(new BigDecimal("1999.00"));
+
+        ProductDTO patched = service.patch(10L, dto);
+
+        assertEquals(new BigDecimal("1999.00"), patched.getPreco());
+        assertEquals("Smart TV", patched.getNome());
+        assertEquals("TV-001", patched.getProductIdentifier());
+        assertEquals(1L, patched.getCategoryId());
+    }
+
+    @Test
+    void patchKeepingOwnIdentifierIsAllowed() {
+        when(productRepository.findById(10L)).thenReturn(Optional.of(product()));
+        when(productRepository.findByProductIdentifier("TV-001")).thenReturn(Optional.of(product()));
+        when(productRepository.save(any(Product.class))).thenAnswer(call -> call.getArgument(0));
+        ProductPatchDTO dto = new ProductPatchDTO();
+        dto.setProductIdentifier("TV-001");
+
+        assertEquals("TV-001", service.patch(10L, dto).getProductIdentifier());
+    }
+
+    @Test
+    void updateWithIdentifierOfAnotherProductThrows() {
+        Product other = product();
+        other.setId(11L);
+        when(productRepository.findById(10L)).thenReturn(Optional.of(product()));
+        when(productRepository.findByProductIdentifier("TV-001")).thenReturn(Optional.of(other));
+
+        assertThrows(ProductAlreadyExistsException.class,
+                () -> service.update(10L, ProductDTO.convert(product())));
+        verify(productRepository, never()).save(any());
+    }
+
+    @Test
+    void patchWithUnknownCategoryThrows() {
+        when(productRepository.findById(10L)).thenReturn(Optional.of(product()));
+        ProductPatchDTO dto = new ProductPatchDTO();
+        dto.setCategoryId(99L);
+
+        assertThrows(CategoryNotFoundException.class, () -> service.patch(10L, dto));
+        verify(productRepository, never()).save(any());
+    }
+
+    @Test
+    void updateAndPatchUnknownProductThrow() {
+        assertThrows(ProductNotFoundException.class, () -> service.update(99L, new ProductDTO()));
+        assertThrows(ProductNotFoundException.class, () -> service.patch(99L, new ProductPatchDTO()));
+        verify(productRepository, never()).save(any());
     }
 }

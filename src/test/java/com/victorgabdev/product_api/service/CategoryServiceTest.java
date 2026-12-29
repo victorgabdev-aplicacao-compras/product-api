@@ -1,6 +1,7 @@
 package com.victorgabdev.product_api.service;
 
 import com.victorgabdev.product_api.dto.CategoryDTO;
+import com.victorgabdev.product_api.dto.CategoryPatchDTO;
 import com.victorgabdev.product_api.dto.PageResponse;
 import com.victorgabdev.product_api.exception.CategoryInUseException;
 import com.victorgabdev.product_api.exception.CategoryNotFoundException;
@@ -107,5 +108,33 @@ class CategoryServiceTest {
 
         assertThrows(CategoryInUseException.class, () -> service.delete(1L));
         verify(categoryRepository, never()).deleteById(any());
+    }
+
+    @Test
+    void updateChangesName() {
+        when(categoryRepository.findById(1L)).thenReturn(Optional.of(category()));
+        when(categoryRepository.save(any(Category.class))).thenAnswer(call -> call.getArgument(0));
+        CategoryDTO dto = new CategoryDTO();
+        dto.setNome("Livros");
+
+        CategoryDTO updated = service.update(1L, dto);
+
+        assertEquals(1L, updated.getId());
+        assertEquals("Livros", updated.getNome());
+    }
+
+    @Test
+    void patchWithoutFieldsKeepsName() {
+        when(categoryRepository.findById(1L)).thenReturn(Optional.of(category()));
+        when(categoryRepository.save(any(Category.class))).thenAnswer(call -> call.getArgument(0));
+
+        assertEquals("Eletrônico", service.patch(1L, new CategoryPatchDTO()).getNome());
+    }
+
+    @Test
+    void updateAndPatchUnknownCategoryThrow() {
+        assertThrows(CategoryNotFoundException.class, () -> service.update(99L, new CategoryDTO()));
+        assertThrows(CategoryNotFoundException.class, () -> service.patch(99L, new CategoryPatchDTO()));
+        verify(categoryRepository, never()).save(any());
     }
 }
