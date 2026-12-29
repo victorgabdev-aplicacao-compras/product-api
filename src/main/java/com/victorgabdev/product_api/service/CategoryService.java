@@ -1,6 +1,7 @@
 package com.victorgabdev.product_api.service;
 
 import com.victorgabdev.product_api.dto.CategoryDTO;
+import com.victorgabdev.product_api.dto.CategoryPatchDTO;
 import com.victorgabdev.product_api.dto.PageResponse;
 import com.victorgabdev.product_api.exception.CategoryInUseException;
 import com.victorgabdev.product_api.exception.CategoryNotFoundException;
@@ -42,15 +43,30 @@ public class CategoryService {
 
     @Transactional(readOnly = true)
     public CategoryDTO findById(Long id) {
-        return categoryRepository.findById(id)
-                .map(CategoryDTO::convert)
-                .orElseThrow(() -> new CategoryNotFoundException(id));
+        return CategoryDTO.convert(getOrThrow(id));
     }
 
     @Transactional
     public CategoryDTO save(CategoryDTO dto) {
         Category category = Category.convert(dto);
         category.setId(null);
+        return CategoryDTO.convert(categoryRepository.save(category));
+    }
+
+    @Transactional
+    public CategoryDTO update(Long id, CategoryDTO dto) {
+        Category category = getOrThrow(id);
+        category.setNome(dto.getNome());
+        return CategoryDTO.convert(categoryRepository.save(category));
+    }
+
+    /** Atualização parcial: altera apenas os campos informados (não nulos). */
+    @Transactional
+    public CategoryDTO patch(Long id, CategoryPatchDTO dto) {
+        Category category = getOrThrow(id);
+        if (dto.getNome() != null) {
+            category.setNome(dto.getNome());
+        }
         return CategoryDTO.convert(categoryRepository.save(category));
     }
 
@@ -63,5 +79,9 @@ public class CategoryService {
             throw new CategoryInUseException(id);
         }
         categoryRepository.deleteById(id);
+    }
+
+    private Category getOrThrow(Long id) {
+        return categoryRepository.findById(id).orElseThrow(() -> new CategoryNotFoundException(id));
     }
 }

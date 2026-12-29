@@ -15,13 +15,16 @@ import org.springframework.test.web.servlet.MockMvc;
 import java.util.List;
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -112,5 +115,51 @@ class CategoryControllerTest {
 
         mockMvc.perform(delete("/categories/1"))
                 .andExpect(status().isConflict());
+    }
+
+    @Test
+    void putReturns200() throws Exception {
+        when(service.update(eq(1L), any())).thenReturn(category());
+
+        mockMvc.perform(put("/categories/1").contentType(MediaType.APPLICATION_JSON).content("""
+                        {"nome":"Eletrônico"}"""))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(1));
+    }
+
+    @Test
+    void putWithMissingFieldsReturns400() throws Exception {
+        mockMvc.perform(put("/categories/1").contentType(MediaType.APPLICATION_JSON).content("{}"))
+                .andExpect(status().isBadRequest());
+        verifyNoInteractions(service);
+    }
+
+    @Test
+    void patchReturns200() throws Exception {
+        when(service.patch(eq(1L), any())).thenReturn(category());
+
+        mockMvc.perform(patch("/categories/1").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"nome\":\"Novo\"}"))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    void patchWithBlankNameReturns400() throws Exception {
+        mockMvc.perform(patch("/categories/1").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"nome\":\"  \"}"))
+                .andExpect(status().isBadRequest());
+        verifyNoInteractions(service);
+    }
+
+    @Test
+    void putAndPatchUnknownReturn404() throws Exception {
+        when(service.update(eq(99L), any())).thenThrow(new CategoryNotFoundException(99L));
+        when(service.patch(eq(99L), any())).thenThrow(new CategoryNotFoundException(99L));
+
+        mockMvc.perform(put("/categories/99").contentType(MediaType.APPLICATION_JSON).content("""
+                        {"nome":"Eletrônico"}"""))
+                .andExpect(status().isNotFound());
+        mockMvc.perform(patch("/categories/99").contentType(MediaType.APPLICATION_JSON).content("{}"))
+                .andExpect(status().isNotFound());
     }
 }
