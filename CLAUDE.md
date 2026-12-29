@@ -20,18 +20,19 @@ No linter is configured.
 
 ## Architecture
 
-Layered Controller → Service → Repository, para o gerenciamento de produtos. Ainda é só o esqueleto: não há entidade nem endpoints.
+Layered Controller → Service → Repository, para o gerenciamento de produtos. Já existem as entidades e as migrations; ainda não há endpoints.
 
 - `config/OpenApiConfig` — metadados do Swagger/OpenAPI (springdoc).
 - `dto/` — `ErrorResponse` e `PageResponse`.
 - `exception/GlobalExceptionHandler` — respostas de erro padronizadas.
-- `controller/`, `service/`, `repository/`, `model/` — vazios; siga o padrão do `user-api`.
+- `model/` — `Product` e `Category` (`Product` → `Category` em `@ManyToOne` lazy).
+- `controller/`, `service/`, `repository/` — vazios; siga o padrão do `user-api`.
 
 ## Notes
 
 - Persistence is PostgreSQL (`DB_URL`, `DB_USER`, `DB_PASSWORD`; schema `products`), with Flyway migrations in `db/migration`. Tests that start the Spring context need the database running.
 - Lombok annotation processing is configured explicitly in the `maven-compiler-plugin` executions in `pom.xml`; keep it there if editing the build.
-- No bean validation dependency is present, so request fields are not validated.
+- Bean validation (`spring-boot-starter-validation`) is available; request DTOs need constraint annotations and `@Valid` in the controller to be validated.
 
 ## Documentação da API (Swagger)
 
