@@ -49,6 +49,16 @@ A API fica disponível em `http://localhost:8081`.
 - Swagger UI: <http://localhost:8081/swagger-ui.html>
 - Especificação OpenAPI: <http://localhost:8081/v3/api-docs>
 
+## Testando com o Postman
+
+A collection [`product-api.postman_collection.json`](product-api.postman_collection.json), na raiz do projeto, cobre todos os endpoints e os principais cenários de erro.
+
+1. Suba a aplicação.
+2. No Postman, clique em **Import** e selecione o arquivo.
+3. Execute a collection inteira no **Collection Runner**, ou as requisições uma a uma seguindo a ordem das pastas.
+
+Os ids criados são salvos em variáveis da collection e reaproveitados nas requisições seguintes, e a pasta `4. Exclusão` remove os dados criados. A URL padrão é `http://localhost:8081` (variável `baseUrl`).
+
 ## Endpoints
 
 ### Produtos
